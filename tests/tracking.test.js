@@ -6,10 +6,12 @@ import {
   createState,
   isValidLimit,
   localDay,
+  HISTORY_DAYS,
   normalizeState,
   publicState,
   recordHeartbeat,
   setLimit,
+  usageHistory,
 } from "../tracking.js";
 
 const noon = (year, month, day) => new Date(year, month - 1, day, 12).getTime();
@@ -36,7 +38,56 @@ test("resets usage and heartbeat state on a new local day", () => {
     heartbeatTabId: 7,
   };
 
-  assert.deepEqual(normalizeState(state, today), createState(today, 25));
+  assert.deepEqual(
+    normalizeState(state, today),
+    createState(today, 25, { "2026-09-27": 90_000 }),
+  );
+});
+
+test("archives each finished day and reports a zero-filled daily history", () => {
+  let state = { ...createState(noon(2026, 9, 25)), usedMs: 120_000 };
+  state = { ...normalizeState(state, noon(2026, 9, 27)), usedMs: 45_000 };
+  state = { ...normalizeState(state, noon(2026, 9, 28)), usedMs: 30_000 };
+
+  assert.deepEqual(state.history, { "2026-09-25": 120_000, "2026-09-27": 45_000 });
+  assert.deepEqual(usageHistory(state, noon(2026, 9, 28), 4), [
+    { day: "2026-09-25", usedMs: 120_000 },
+    { day: "2026-09-26", usedMs: 0 },
+    { day: "2026-09-27", usedMs: 45_000 },
+    { day: "2026-09-28", usedMs: 30_000 },
+  ]);
+});
+
+test("keeps history across DST and month boundaries", () => {
+  const state = {
+    ...createState(noon(2026, 11, 2)),
+    history: { "2026-10-31": 60_000, "2026-11-01": 90_000 },
+  };
+  assert.deepEqual(
+    usageHistory(state, noon(2026, 11, 2), 3).map((entry) => entry.day),
+    ["2026-10-31", "2026-11-01", "2026-11-02"],
+  );
+});
+
+test("drops invalid, future, and expired history entries", () => {
+  const now = noon(2026, 9, 28);
+  const state = normalizeState(
+    {
+      ...createState(now),
+      history: {
+        "2026-09-27": 10_000,
+        "2026-09-28": 5_000,
+        "2026-10-01": 5_000,
+        "2026-06-01": 5_000,
+        "2026-09-26": -1,
+        "2026-09-25": "60000",
+        nonsense: 1_000,
+      },
+    },
+    now,
+  );
+  assert.deepEqual(state.history, { "2026-09-27": 10_000 });
+  assert.ok(HISTORY_DAYS >= 30);
 });
 
 test("counts elapsed time between active heartbeats without double counting", () => {
