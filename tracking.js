@@ -1,6 +1,9 @@
 export const STORAGE_KEY = "shortsState";
 export const DEFAULT_LIMIT_MINUTES = 15;
 export const MAX_HEARTBEAT_INTERVAL_MS = 2_500;
+export const HISTORY_DAYS = 90;
+
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export function localDay(timestamp) {
   const date = new Date(timestamp);
@@ -14,7 +17,44 @@ export function isValidLimit(minutes) {
   return Number.isInteger(minutes) && minutes >= 1 && minutes <= 1_440;
 }
 
-export function createState(now = Date.now(), limitMinutes = DEFAULT_LIMIT_MINUTES) {
+// Returns the local day `offset` days before the day containing `now`.
+// Stepping the calendar date (not milliseconds) keeps DST changes harmless.
+function dayBefore(now, offset) {
+  const date = new Date(now);
+  return localDay(new Date(date.getFullYear(), date.getMonth(), date.getDate() - offset).getTime());
+}
+
+// Keeps valid entries for days other than today within the retention window.
+// Dates after today are kept too, so a clock or timezone that moves back a
+// day does not erase usage recorded under the later date.
+export function normalizeHistory(value, now = Date.now()) {
+  const today = localDay(now);
+  const oldest = dayBefore(now, HISTORY_DAYS - 1);
+  const newest = dayBefore(now, -HISTORY_DAYS);
+  const history = {};
+  if (!value || typeof value !== "object") {
+    return history;
+  }
+  for (const [day, usedMs] of Object.entries(value)) {
+    if (
+      DAY_PATTERN.test(day) &&
+      day >= oldest &&
+      day <= newest &&
+      day !== today &&
+      Number.isFinite(usedMs) &&
+      usedMs > 0
+    ) {
+      history[day] = usedMs;
+    }
+  }
+  return history;
+}
+
+export function createState(
+  now = Date.now(),
+  limitMinutes = DEFAULT_LIMIT_MINUTES,
+  history = {},
+) {
   return {
     day: localDay(now),
     usedMs: 0,
@@ -28,6 +68,7 @@ export function createState(now = Date.now(), limitMinutes = DEFAULT_LIMIT_MINUT
     bonusShortId: null,
     bonusTabId: null,
     puzzle: null,
+    history: normalizeHistory(history, now),
   };
 }
 
@@ -37,7 +78,21 @@ export function normalizeState(value, now = Date.now()) {
     : DEFAULT_LIMIT_MINUTES;
 
   if (value?.day !== localDay(now)) {
-    return createState(now, limitMinutes);
+    // Archive the finished day before starting a fresh one.
+    const history = { ...value?.history };
+    if (
+      typeof value?.day === "string" &&
+      Number.isFinite(value.usedMs) &&
+      value.usedMs > 0
+    ) {
+      history[value.day] = value.usedMs;
+    }
+    // Returning to a day that already has a total (after a clock change)
+    // resumes that total instead of starting from zero.
+    const today = localDay(now);
+    const restored =
+      Number.isFinite(history[today]) && history[today] > 0 ? history[today] : 0;
+    return { ...createState(now, limitMinutes, history), usedMs: restored };
   }
 
   return {
@@ -65,6 +120,7 @@ export function normalizeState(value, now = Date.now()) {
       Array.isArray(value.puzzle?.givens) && value.puzzle.givens.length === 81
         ? { givens: [...value.puzzle.givens] }
         : null,
+    history: normalizeHistory(value.history, now),
   };
 }
 
@@ -147,4 +203,19 @@ export function publicState(value, now = Date.now()) {
     bonusRemaining: state.bonusRemaining,
     blocked: atLimit && state.bonusRemaining === 0 && state.bonusShortId === null,
   };
+}
+
+// Usage for the last `count` local days, oldest first, ending with today.
+// Days with no recorded Shorts time are reported as zero.
+export function usageHistory(value, now = Date.now(), count = 7) {
+  const state = normalizeState(value, now);
+  const days = [];
+  for (let offset = count - 1; offset >= 0; offset -= 1) {
+    const day = dayBefore(now, offset);
+    days.push({
+      day,
+      usedMs: day === state.day ? state.usedMs : state.history[day] ?? 0,
+    });
+  }
+  return days;
 }

@@ -4,23 +4,73 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Short Break</title>
+  <link rel="icon" href="icons/icon-32.png">
   <link rel="stylesheet" href="popup.css">
   <script src="popup.js" type="module"></script>
 </head>
 <body>
-  <header><span class="brand-mark" aria-hidden="true">Ⅱ</span><span>short break<span class="brand-sub">A little less scrolling.</span></span><span class="day">TODAY</span></header>
+  <header>
+    <img class="brand-mark" src="icons/icon-96.png" width="36" height="36" alt="">
+    <span>short break<span class="brand-sub">A little less scrolling.</span></span>
+    <div class="menu-wrap">
+      <button type="button" class="menu-button" id="menu-button" aria-label="Menu" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></svg>
+      </button>
+      <div class="menu" id="menu" role="menu" hidden>
+        <button type="button" role="menuitem" data-open="history">Usage history</button>
+        <button type="button" role="menuitem" data-open="limit">Daily limit</button>
+      </div>
+    </div>
+  </header>
+
   <main>
-    <p class="eyebrow">YOUR SHORTS TIME</p>
-    <div class="timer"><span id="used">0:00</span><span class="timer-unit">spent today</span></div>
-    <progress id="progress" value="0" max="100" aria-label="Daily limit used"></progress>
-    <div class="usage-caption"><span id="remaining">Loading your time…</span><span id="limit-label">15 min limit</span></div>
-    <section class="status-card"><span class="status-dot" id="status-dot"></span><div><h1 id="status-title">Make room for something else.</h1><p id="status-copy">Shorts will pause when your time is up.</p></div></section>
-    <form id="limit-form">
-      <label for="minutes">Daily time limit</label>
-      <p class="hint" id="limit-hint">Resets every day at midnight.</p>
-      <div class="input-row"><div class="number-field"><input id="minutes" type="number" min="1" max="1440" step="1" value="15" required aria-describedby="limit-hint"><span>minutes</span></div><button type="submit" id="save">Save limit</button></div>
+    <section class="view" data-view="main">
+      <p class="eyebrow">YOUR SHORTS TIME</p>
+      <div class="timer"><span id="used">0:00</span><span class="timer-unit">spent today</span></div>
+      <progress id="progress" value="0" max="100" aria-label="Daily limit used"></progress>
+      <div class="usage-caption"><span id="remaining">Loading your time…</span><span id="limit-label">15 min limit</span></div>
+      <section class="status-card"><span class="status-dot" id="status-dot"></span><div><h1 id="status-title">Make room for something else.</h1><p id="status-copy">Shorts will pause when your time is up.</p></div></section>
+      <button type="button" class="link-button" data-open="history">See your daily history →</button>
+    </section>
+
+    <section class="view" data-view="history" hidden>
+      <div class="view-head"><button type="button" class="back" data-open="main">← Back</button><h2>Usage history</h2></div>
+      <div class="segmented" role="group" aria-label="Range">
+        <button type="button" data-range="7" aria-pressed="true">7 days</button>
+        <button type="button" data-range="30" aria-pressed="false">30 days</button>
+      </div>
+      <dl class="stats">
+        <div><dt>Per day</dt><dd id="stat-average">–</dd></div>
+        <div><dt>Total</dt><dd id="stat-total">–</dd></div>
+        <div><dt>Over limit</dt><dd id="stat-over">–</dd></div>
+      </dl>
+      <div class="legend" aria-hidden="true"><span><i class="swatch-bar"></i>Shorts time</span><span><i class="swatch-limit"></i><span id="legend-limit">Limit</span></span></div>
+      <div class="chart" id="chart">
+        <svg id="chart-svg" role="img" aria-labelledby="chart-label"></svg>
+        <div class="tooltip" id="tooltip" hidden></div>
+      </div>
+      <p class="chart-note" id="chart-label">Active Shorts time per day. Hover a bar for details.</p>
+      <table class="visually-hidden"><caption>Shorts time per day</caption><thead><tr><th scope="col">Day</th><th scope="col">Time</th></tr></thead><tbody id="history-table"></tbody></table>
+    </section>
+
+    <section class="view" data-view="limit" hidden>
+      <div class="view-head"><button type="button" class="back" data-open="main">← Back</button><h2>Daily limit</h2></div>
+      <form id="limit-form">
+        <label for="minutes">Daily time limit</label>
+        <p class="hint" id="limit-hint">Lowering takes effect right away. Raising it asks you to wait first. Resets every day at midnight.</p>
+        <div class="input-row"><div class="number-field"><input id="minutes" type="number" min="1" max="1440" step="1" value="15" required aria-describedby="limit-hint"><span>minutes</span></div><button type="submit" id="save">Save limit</button></div>
+      </form>
+      <section class="confirm" id="confirm" hidden aria-live="polite">
+        <h3 id="confirm-title">Raise your limit?</h3>
+        <p id="confirm-copy">Take a breath first.</p>
+        <div class="confirm-actions">
+          <button type="button" id="confirm-cancel">Keep current limit</button>
+          <button type="button" class="secondary" id="confirm-raise" disabled>Raise limit</button>
+        </div>
+      </section>
       <p id="feedback" role="status" aria-live="polite"></p>
-    </form>
+    </section>
+    <p id="load-error" role="alert" hidden></p>
   </main>
   <footer>Only active Shorts time counts. Stored on this device.</footer>
 </body>

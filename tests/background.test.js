@@ -93,6 +93,11 @@ test("serializes concurrent heartbeats and resumes from persisted state after re
     assert.equal(afterReload.state.usedMs, 3_000);
     assert.equal(mock.stored[STORAGE_KEY].usedMs, 3_000);
 
+    const history = await send(mock.latestListener(), { type: "getHistory", days: 30 }, {});
+    assert.equal(history.days.length, 30);
+    assert.deepEqual(history.days.at(-1), { day: "2026-09-28", usedMs: 3_000 });
+    assert.ok(history.days.slice(0, -1).every((entry) => entry.usedMs === 0));
+
     const writesBeforeGet = mock.writeCount();
     await send(mock.latestListener(), { type: "getState" }, {});
     assert.equal(mock.writeCount(), writesBeforeGet);

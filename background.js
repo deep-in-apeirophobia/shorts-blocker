@@ -1,10 +1,12 @@
 import {
+  HISTORY_DAYS,
   STORAGE_KEY,
   createState,
   normalizeState,
   publicState,
   recordHeartbeat,
   setLimit,
+  usageHistory,
 } from "./tracking.js";
 import { generatePuzzle, isSolution } from "./sudoku.js";
 
@@ -47,6 +49,16 @@ async function handleMessage(message, sender) {
       await saveState(state);
     }
     return { state: publicState(state, now) };
+  }
+
+  if (message?.type === "getHistory") {
+    if (changed) {
+      await saveState(state);
+    }
+    const days = Number.isInteger(message.days)
+      ? Math.min(Math.max(message.days, 1), HISTORY_DAYS)
+      : 7;
+    return { state: publicState(state, now), days: usageHistory(state, now, days) };
   }
 
   if (message?.type === "setLimit") {
