@@ -24,10 +24,13 @@ function dayBefore(now, offset) {
   return localDay(new Date(date.getFullYear(), date.getMonth(), date.getDate() - offset).getTime());
 }
 
-// Keeps valid entries for completed days within the retention window.
+// Keeps valid entries for days other than today within the retention window.
+// Dates after today are kept too, so a clock or timezone that moves back a
+// day does not erase usage recorded under the later date.
 export function normalizeHistory(value, now = Date.now()) {
   const today = localDay(now);
   const oldest = dayBefore(now, HISTORY_DAYS - 1);
+  const newest = dayBefore(now, -HISTORY_DAYS);
   const history = {};
   if (!value || typeof value !== "object") {
     return history;
@@ -36,7 +39,8 @@ export function normalizeHistory(value, now = Date.now()) {
     if (
       DAY_PATTERN.test(day) &&
       day >= oldest &&
-      day < today &&
+      day <= newest &&
+      day !== today &&
       Number.isFinite(usedMs) &&
       usedMs > 0
     ) {
@@ -83,7 +87,12 @@ export function normalizeState(value, now = Date.now()) {
     ) {
       history[value.day] = value.usedMs;
     }
-    return createState(now, limitMinutes, history);
+    // Returning to a day that already has a total (after a clock change)
+    // resumes that total instead of starting from zero.
+    const today = localDay(now);
+    const restored =
+      Number.isFinite(history[today]) && history[today] > 0 ? history[today] : 0;
+    return { ...createState(now, limitMinutes, history), usedMs: restored };
   }
 
   return {

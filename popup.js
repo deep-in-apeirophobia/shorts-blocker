@@ -152,7 +152,11 @@ $('limit-form').addEventListener('submit', async (event) => {
     return;
   }
   feedback('');
-  if (currentState && minutes > currentState.limitMinutes) {
+  // Never skip the confirmation because the current limit is not known yet.
+  if (!currentState) {
+    try { await send({ type: 'getState' }); } catch (error) { feedback(error.message, true); return; }
+  }
+  if (minutes > currentState.limitMinutes) {
     startRaise(minutes);
     return;
   }
@@ -293,8 +297,12 @@ async function refreshHistory() {
   const range = historyRange;
   const response = await send({ type: 'getHistory', days: range });
   if (range !== historyRange) return;
-  // Only redraw when the numbers change so an open tooltip is not lost.
-  const key = JSON.stringify([response.days.map((d) => Math.round(d.usedMs / 60_000)), response.state.limitMinutes]);
+  // Only redraw when what is shown changes, so an open tooltip is not lost.
+  const limitMs = response.state.limitMinutes * 60_000;
+  const key = JSON.stringify([
+    response.state.limitMinutes,
+    response.days.map((d) => [d.day, Math.round(d.usedMs / 60_000), d.usedMs > limitMs]),
+  ]);
   if (key === historyKey) return;
   historyKey = key;
   $('tooltip').hidden = true;

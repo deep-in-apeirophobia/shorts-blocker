@@ -63,6 +63,7 @@ footer { padding: 16px 24px; font-size: 10px; color: #a6aba0; border-top: 1px so
 .chart .bar { fill: #d6ed98; }
 .chart .limit-line { stroke: #efb594; stroke-width: 1.5; stroke-dasharray: 4 3; }
 .chart .hit { fill: transparent; cursor: default; }
+.chart .bar, .chart .grid, .chart .limit-line, .chart text { pointer-events: none; }
 .chart .bar.active { fill: #eefcc8; }
 .tooltip { position: absolute; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap; padding: 6px 8px; border-radius: 7px; background: #f4f2ed; color: #171917; font-size: 11px; line-height: 1.35; box-shadow: 0 6px 18px #0007; }
 .tooltip strong { display: block; font-weight: 650; }

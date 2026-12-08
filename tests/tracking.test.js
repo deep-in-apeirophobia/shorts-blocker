@@ -69,7 +69,7 @@ test("keeps history across DST and month boundaries", () => {
   );
 });
 
-test("drops invalid, future, and expired history entries", () => {
+test("drops invalid, far-future, and expired history entries", () => {
   const now = noon(2026, 9, 28);
   const state = normalizeState(
     {
@@ -78,6 +78,7 @@ test("drops invalid, future, and expired history entries", () => {
         "2026-09-27": 10_000,
         "2026-09-28": 5_000,
         "2026-10-01": 5_000,
+        "2027-06-01": 5_000,
         "2026-06-01": 5_000,
         "2026-09-26": -1,
         "2026-09-25": "60000",
@@ -86,8 +87,24 @@ test("drops invalid, future, and expired history entries", () => {
     },
     now,
   );
-  assert.deepEqual(state.history, { "2026-09-27": 10_000 });
+  assert.deepEqual(state.history, { "2026-09-27": 10_000, "2026-10-01": 5_000 });
   assert.ok(HISTORY_DAYS >= 30);
+});
+
+test("keeps usage when the clock moves back a day and forward again", () => {
+  let state = {
+    ...createState(noon(2026, 9, 28)),
+    usedMs: 120_000,
+    history: { "2026-09-27": 60_000 },
+  };
+
+  state = normalizeState(state, noon(2026, 9, 27));
+  assert.equal(state.usedMs, 60_000);
+  assert.deepEqual(state.history, { "2026-09-28": 120_000 });
+
+  state = normalizeState({ ...state, usedMs: 90_000 }, noon(2026, 9, 28));
+  assert.equal(state.usedMs, 120_000);
+  assert.deepEqual(state.history, { "2026-09-27": 90_000 });
 });
 
 test("counts elapsed time between active heartbeats without double counting", () => {
