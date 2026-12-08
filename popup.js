@@ -152,10 +152,9 @@ $('limit-form').addEventListener('submit', async (event) => {
     return;
   }
   feedback('');
-  // Never skip the confirmation because the current limit is not known yet.
-  if (!currentState) {
-    try { await send({ type: 'getState' }); } catch (error) { feedback(error.message, true); return; }
-  }
+  // Compare against the stored limit, not a cached one, so a stale or
+  // still-loading popup cannot skip the confirmation.
+  try { await send({ type: 'getState' }); } catch (error) { feedback(error.message, true); return; }
   if (minutes > currentState.limitMinutes) {
     startRaise(minutes);
     return;
@@ -201,6 +200,14 @@ function dayLabel(day, range) {
   return range <= 7
     ? date.toLocaleDateString(undefined, { weekday: 'short' })
     : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+function renderStats(days, limitMinutes) {
+  const total = days.reduce((sum, entry) => sum + entry.usedMs, 0);
+  const over = days.filter((entry) => entry.usedMs > limitMinutes * 60_000).length;
+  $('stat-average').textContent = compactMinutes(total / days.length);
+  $('stat-total').textContent = compactMinutes(total);
+  $('stat-over').textContent = `${over} of ${days.length}`;
 }
 
 function renderHistory(days, limitMinutes) {
@@ -275,11 +282,6 @@ function renderHistory(days, limitMinutes) {
   svg('line', { class: 'limit-line', x1: pad.left, x2: width - pad.right, y1: y(limitMinutes), y2: y(limitMinutes) }, root).style.pointerEvents = 'none';
   $('legend-limit').textContent = `${limitMinutes} min limit`;
 
-  const total = days.reduce((sum, entry) => sum + entry.usedMs, 0);
-  const over = days.filter((entry) => entry.usedMs > limitMinutes * 60_000).length;
-  $('stat-average').textContent = compactMinutes(total / days.length);
-  $('stat-total').textContent = compactMinutes(total);
-  $('stat-over').textContent = `${over} of ${days.length}`;
   $('chart-svg').setAttribute('aria-label', `Bar chart of Shorts time over the last ${days.length} days`);
 
   $('history-table').replaceChildren(...days.map((entry) => {
@@ -297,6 +299,7 @@ async function refreshHistory() {
   const range = historyRange;
   const response = await send({ type: 'getHistory', days: range });
   if (range !== historyRange) return;
+  renderStats(response.days, response.state.limitMinutes);
   // Only redraw when what is shown changes, so an open tooltip is not lost.
   const limitMs = response.state.limitMinutes * 60_000;
   const key = JSON.stringify([
