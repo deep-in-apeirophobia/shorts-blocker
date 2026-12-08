@@ -32,6 +32,7 @@ button:disabled { opacity: .6; cursor: wait; }
 :focus-visible { outline: 2px solid #d6ed98; outline-offset: 3px; }
 #feedback { min-height: 16px; color: #d6ed98; font-size: 11px; margin: 10px 0 15px; }
 #feedback.error { color: #ffb6a6; }
+#load-error { color: #ffb6a6; font-size: 11px; line-height: 1.5; margin: 0 0 15px; }
 footer { padding: 16px 24px; font-size: 10px; color: #a6aba0; border-top: 1px solid #30332e; line-height: 1.6; }
 
 [hidden] { display: none !important; }

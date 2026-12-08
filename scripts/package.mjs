@@ -5,9 +5,11 @@ const files = ['background.js', 'tracking.js', 'sudoku.js', 'content.js', 'popup
 
 // Every file path a manifest points at, so a package can be checked for gaps.
 export function manifestFiles(manifest) {
+  // action.default_icon may be a single path or a size → path map.
+  const actionIcon = manifest.action?.default_icon;
   const paths = new Set([
     ...Object.values(manifest.icons ?? {}),
-    ...Object.values(manifest.action?.default_icon ?? {}),
+    ...(typeof actionIcon === 'string' ? [actionIcon] : Object.values(actionIcon ?? {})),
     manifest.action?.default_popup,
     manifest.background?.service_worker,
     ...(manifest.background?.scripts ?? []),

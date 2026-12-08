@@ -325,8 +325,11 @@ async function refresh() {
   try {
     if (currentView === 'history') await refreshHistory();
     else await send({ type: 'getState' });
+    $('load-error').hidden = true;
   } catch (error) {
-    feedback(error.message, true);
+    // Shown outside the views so it is visible on every screen.
+    $('load-error').textContent = error.message;
+    $('load-error').hidden = false;
   }
 }
 refresh();

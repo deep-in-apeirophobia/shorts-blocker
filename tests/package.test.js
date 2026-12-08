@@ -19,6 +19,13 @@ test("lists icons, popup, and scripts referenced by a manifest", async () => {
   assert.ok(files.includes("content.js"));
 });
 
+test("accepts a single-path action icon", () => {
+  assert.deepEqual(
+    manifestFiles({ action: { default_icon: "icons/icon-32.png" } }),
+    ["icons/icon-32.png"],
+  );
+});
+
 test("packages every file each browser manifest references, including icons", async () => {
   await promisify(execFile)(process.execPath, ["scripts/package.mjs"], { cwd: root });
   for (const browser of ["firefox", "chromium"]) {
