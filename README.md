@@ -4,9 +4,9 @@
 
 A Firefox and Zen extension that tracks time spent on YouTube Shorts and blocks the feed at your daily limit.
 
-![Short Break popup showing time spent and a configurable daily limit](docs/screenshots/popup.png)
+![Short Break popup showing today's Shorts time, the time left before the daily limit, and a link to usage history](docs/screenshots/popup.png)
 
-The popup rendered in Firefox with sample usage data.
+The popup rendered in Firefox with sample usage data. The limit and history live behind the **⋯** menu.
 
 ## Install in Firefox or Zen
 
