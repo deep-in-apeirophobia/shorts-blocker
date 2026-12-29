@@ -78,7 +78,7 @@ The automated tests exercise timer logic and mocked browser behavior. They do no
 
 ## CI and releases
 
-GitHub Actions runs tests, syntax checks, Firefox extension validation, and packaging on every push and pull request. Download the Firefox and Chromium packages from the completed CI run's artifacts.
+GitHub Actions runs tests, syntax checks, Firefox extension validation, and packaging on every pull request and every push to `main`. Download the Firefox and Chromium packages from the completed CI run's artifacts.
 
 To publish a release, update the version in both manifests and `package.json`, commit the change, and push a matching version tag:
 
