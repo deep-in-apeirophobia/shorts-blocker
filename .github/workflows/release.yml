@@ -6,11 +6,13 @@ on:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Check out tagged revision
         uses: actions/checkout@v5
@@ -20,6 +22,9 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+
+      - name: Check tag matches manifest versions
+        run: node scripts/check-version.mjs "$GITHUB_REF_NAME"
 
       - name: Run tests
         run: npm test
@@ -61,4 +66,63 @@ jobs:
             "short-break-chromium-${release_name}.zip" \
             --verify-tag \
             --generate-notes \
-            --notes "The Firefox archive is unsigned. Install it temporarily for testing or submit it to Mozilla Add-ons for signing before normal distribution."
+            --notes "Submission to Firefox Add-ons and the Chrome Web Store runs after this release is created; see the Actions tab for its status. New versions appear in each store after review. The Firefox archive here is unsigned; install it temporarily for testing."
+
+  publish-firefox:
+    needs: release
+    runs-on: ubuntu-latest
+    environment: firefox
+    steps:
+      - name: Download Firefox archive from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          release_name=${GITHUB_REF_NAME//\//-}
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern "short-break-firefox-${release_name}.zip"
+          mkdir firefox && unzip -q "short-break-firefox-${release_name}.zip" -d firefox
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # Listed submissions go into Mozilla's review queue; don't wait for approval.
+      - name: Submit to Firefox Add-ons
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+        run: npx --yes web-ext@10.7.0 sign --source-dir firefox --channel listed --approval-timeout 0
+
+  publish-chrome:
+    needs: release
+    runs-on: ubuntu-latest
+    environment: chrome-web-store
+    steps:
+      - name: Check out tagged revision
+        uses: actions/checkout@v5
+
+      - name: Download Chromium archive from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          release_name=${GITHUB_REF_NAME//\//-}
+          gh release download "$GITHUB_REF_NAME" --pattern "short-break-chromium-${release_name}.zip"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Submit to Chrome Web Store
+        env:
+          CHROME_SERVICE_ACCOUNT_KEY: ${{ secrets.CHROME_SERVICE_ACCOUNT_KEY }}
+          CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
+          CHROME_EXTENSION_ID: ${{ vars.CHROME_EXTENSION_ID }}
+        shell: bash
+        run: |
+          release_name=${GITHUB_REF_NAME//\//-}
+          node scripts/publish-chrome.mjs "short-break-chromium-${release_name}.zip"

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Short Break",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Track your time on YouTube Shorts and stop the feed at your daily limit.",
   "permissions": [
     "storage"
