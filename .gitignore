@@ -1,3 +1,6 @@
 node_modules/
 dist/
 *.zip
+
+# Chrome Web Store service account key
+short-break-release-*.json

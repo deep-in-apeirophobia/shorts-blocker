@@ -87,4 +87,16 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-The release workflow validates the code and publishes both browser ZIPs on GitHub Releases. The Firefox package is unsigned. Use temporary installation for testing, or submit it to Mozilla for signing before permanent installation. The workflow does not publish to browser add-on stores.
+The release workflow fails if the tag doesn't match the versions in both manifests and `package.json`. It then validates the code, publishes both browser ZIPs on GitHub Releases, and submits them to Firefox Add-ons and the Chrome Web Store. Each store reviews the submission before it goes live. The store jobs run separately, so one failing doesn't block the other, and either can be re-run from the Actions tab.
+
+Store credentials live in two GitHub environments (repository Settings → Environments):
+
+| Environment | Name | Kind | Value |
+| --- | --- | --- | --- |
+| `firefox` | `AMO_API_KEY` | Secret | JWT issuer from [AMO API credentials](https://addons.mozilla.org/developers/addon/api/key/) |
+| `firefox` | `AMO_API_SECRET` | Secret | JWT secret from the same page |
+| `chrome-web-store` | `CHROME_SERVICE_ACCOUNT_KEY` | Secret | The full JSON key of a Google Cloud service account added in the Chrome Web Store Developer Dashboard under Account |
+| `chrome-web-store` | `CHROME_PUBLISHER_ID` | Variable | Publisher ID from the Developer Dashboard |
+| `chrome-web-store` | `CHROME_EXTENSION_ID` | Variable | The extension's item ID |
+
+Both stores only accept updates to an existing listing through their APIs, so the first version of each must be submitted by hand. Add required reviewers to an environment if you want to approve each store submission before it runs.
