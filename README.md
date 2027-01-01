@@ -80,11 +80,11 @@ The automated tests exercise timer logic and mocked browser behavior. They do no
 
 GitHub Actions runs tests, syntax checks, Firefox extension validation, and packaging on every push and pull request. Download the Firefox and Chromium packages from the completed CI run's artifacts.
 
-To publish a release, update the version in both manifests and `package.json`, commit the change, and push a matching version tag:
+To publish a release, update the version in both manifests and `package.json`, commit the change, and push a matching version tag. For version `1.0.1`:
 
 ```sh
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0.1
+git push origin v1.0.1
 ```
 
 The release workflow fails if the tag doesn't match the versions in both manifests and `package.json`. It then validates the code, publishes both browser ZIPs on GitHub Releases, and submits them to Firefox Add-ons and the Chrome Web Store. Each store reviews the submission before it goes live. The store jobs run separately, so one failing doesn't block the other, and either can be re-run from the Actions tab.
@@ -99,4 +99,4 @@ Store credentials live in two GitHub environments (repository Settings → Envir
 | `chrome-web-store` | `CHROME_PUBLISHER_ID` | Variable | Publisher ID from the Developer Dashboard |
 | `chrome-web-store` | `CHROME_EXTENSION_ID` | Variable | The extension's item ID |
 
-Both stores only accept updates to an existing listing through their APIs, so the first version of each must be submitted by hand. Add required reviewers to an environment if you want to approve each store submission before it runs.
+Both stores only accept updates to an existing listing through their APIs, so the first version of each must be submitted by hand. Stores reject a version they already have, so increase the version in all three files before the first automated release. Add required reviewers to an environment if you want to approve each store submission before it runs.

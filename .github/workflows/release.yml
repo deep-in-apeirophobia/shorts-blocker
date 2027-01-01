@@ -66,7 +66,7 @@ jobs:
             "short-break-chromium-${release_name}.zip" \
             --verify-tag \
             --generate-notes \
-            --notes "This release is also submitted to Firefox Add-ons and the Chrome Web Store, where it appears after store review. The Firefox archive here is unsigned; install it temporarily for testing."
+            --notes "Submission to Firefox Add-ons and the Chrome Web Store runs after this release is created; see the Actions tab for its status. New versions appear in each store after review. The Firefox archive here is unsigned; install it temporarily for testing."
 
   publish-firefox:
     needs: release
